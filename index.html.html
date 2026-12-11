@@ -1,0 +1,2434 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TURBO LANE</title>
+  <meta name="description" content="PC와 모바일에서 즉시 즐기는 3D 3차선 야간 네온 아케이드 자동차 경주 웹 게임" />
+  <meta property="og:title" content="TURBO LANE" />
+  <meta property="og:description" content="PC와 모바일에서 즉시 즐기는 3D 3차선 야간 네온 아케이드 자동차 경주 웹 게임" />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Three.js CDN Import Map (별도 설치·빌드 없이 브라우저 즉시 실행) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg: #0b1120;
+      --road: #1e293b;
+      --hud: #111827;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --boost: #f59e0b;
+      --border: #334155;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      word-break: keep-all;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .font-display {
+      font-family: "Chakra Petch", "Noto Sans KR", sans-serif;
+    }
+
+    .font-numeric {
+      font-family: "JetBrains Mono", "Noto Sans KR", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    /* ① 상단 헤더 (56px) */
+    .top-header {
+      height: 56px;
+      flex-shrink: 0;
+      width: 100%;
+      background: var(--hud);
+      border-bottom: 1px solid #1e293b;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    @media (min-width: 640px) {
+      .top-header {
+        padding: 0 20px;
+      }
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    .level-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #1e293b;
+      color: var(--boost);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      white-space: nowrap;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      min-height: 48px;
+      min-width: 48px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #1e293b;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+      transition: background-color 0.15s, border-color 0.15s, transform 0.08s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #334155;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--bg);
+      font-weight: 800;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #7dd3fc;
+      border-color: #7dd3fc;
+    }
+
+    .btn-active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-active-hard {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--boost);
+      color: var(--boost);
+    }
+
+    .btn-gold-outline {
+      background: #1e293b;
+      border-color: rgba(245, 158, 11, 0.65);
+      color: var(--boost);
+    }
+
+    .pause-label-full { display: none; }
+    .pause-label-short { display: inline; }
+    @media (min-width: 420px) {
+      .pause-label-full { display: inline; }
+      .pause-label-short { display: none; }
+    }
+
+    /* ② 중앙 3D 스테이지 */
+    .stage-main {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
+
+    #webglMount {
+      width: 100%;
+      height: 100%;
+    }
+
+    .stage-hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      pointer-events: none;
+      background: rgba(17, 24, 39, 0.92);
+      border-bottom: 1px solid rgba(51, 65, 85, 0.8);
+      padding: 8px 12px;
+    }
+
+    .stage-hud-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .hud-col-center {
+      align-items: center;
+    }
+
+    .hud-col-right {
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      line-height: 1.1;
+    }
+
+    .hud-value {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .hud-value-best {
+      color: var(--boost);
+    }
+
+    .shield-line {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .shield-line.on {
+      color: var(--accent);
+    }
+
+    .boost-meter-row {
+      width: 100%;
+      max-width: 124px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .boost-track {
+      flex: 1;
+      height: 8px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .boost-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent);
+      transition: width 0.07s linear;
+    }
+
+    .boost-fill.boosting {
+      background: var(--boost);
+    }
+
+    .boost-text {
+      font-size: 11px;
+      font-weight: 700;
+      width: 36px;
+      text-align: right;
+      color: var(--text);
+    }
+
+    .camera-toggle-wrap {
+      position: absolute;
+      top: 64px;
+      right: 12px;
+      z-index: 10;
+    }
+
+    @media (min-width: 640px) {
+      .camera-toggle-wrap {
+        right: 20px;
+      }
+    }
+
+    .camera-toggle-btn {
+      background: rgba(17, 24, 39, 0.92);
+      border-color: var(--border);
+      padding: 0 14px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .camera-key-hint {
+      display: none;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .camera-key-hint {
+        display: inline;
+      }
+    }
+
+    .speedo-badge {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid rgba(51, 65, 85, 0.85);
+      border-radius: 12px;
+      padding: 6px 12px;
+    }
+
+    @media (min-width: 640px) {
+      .speedo-badge {
+        left: auto;
+        right: 20px;
+      }
+    }
+
+    .speedo-num {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .speedo-unit {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* 오버레이 화면 (시작 / 일시정지 / 게임오버) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 14px;
+      background: rgba(11, 17, 32, 0.72);
+      overflow-y: auto;
+    }
+
+    .overlay-top-pad {
+      padding-top: 56px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 400px;
+      background: rgba(17, 24, 39, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    @media (min-width: 640px) {
+      .card {
+        padding: 20px;
+      }
+    }
+
+    .emblem-svg {
+      width: 168px;
+      height: 30px;
+      margin-bottom: 4px;
+    }
+
+    .card-title {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .title-best {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--boost);
+      margin-bottom: 6px;
+    }
+
+    .rules-box {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .rules-box {
+        font-size: 16px;
+        margin-bottom: 14px;
+      }
+    }
+
+    .rules-sub {
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .selector-block {
+      width: 100%;
+      margin-bottom: 10px;
+    }
+
+    .selector-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .grid-2 {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-3 {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stack-gap-12 {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .action-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .flex-1 {
+      flex: 1;
+    }
+
+    .hint-small {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .stat-box {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(51, 65, 85, 0.85);
+      border-radius: 12px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .lb-form {
+      width: 100%;
+      margin: 12px 0;
+    }
+
+    .lb-form-label {
+      display: block;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+
+    .lb-input {
+      flex: 1;
+      min-width: 0;
+      min-height: 48px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid #475569;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      user-select: text;
+      -webkit-user-select: text;
+      outline: none;
+    }
+
+    .lb-input:focus {
+      border-color: var(--accent);
+    }
+
+    .lb-error {
+      margin-top: 6px;
+      text-align: left;
+      font-size: 13px;
+      color: #fb7185;
+      font-weight: 500;
+    }
+
+    .lb-submitted-banner {
+      width: 100%;
+      margin: 12px 0;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+
+    /* ③ 하단 컨트롤 바 */
+    .control-bar {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 8px 12px 6px;
+      flex-shrink: 0;
+    }
+
+    .control-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .ctrl-btn {
+      min-height: 50px;
+      font-size: 16px;
+      border-radius: 12px;
+    }
+
+    .ctrl-boost-ready {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: var(--boost);
+      color: var(--boost);
+    }
+
+    .ctrl-boost-active {
+      background: var(--boost);
+      border-color: var(--boost);
+      color: var(--bg);
+    }
+
+    /* ④ 하단 안내 및 Credits (모바일 포함 14px 이상 고대비) */
+    .footer-credits {
+      width: 100%;
+      flex-shrink: 0;
+      background: #0f172a;
+      border-top: 1px solid #1e293b;
+      padding: 6px 12px 10px;
+      text-align: center;
+    }
+
+    .footer-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .footer-controls-hint {
+      font-size: 14px;
+      color: #cbd5e1;
+      line-height: 1.35;
+      font-weight: 500;
+    }
+
+    .footer-credits-line {
+      font-size: 14px;
+      color: #f8fafc;
+      line-height: 1.4;
+    }
+
+    .credits-tag {
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    /* 온라인 TOP 10 순위표 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(11, 17, 32, 0.86);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 460px;
+      max-height: 88dvh;
+      background: var(--hud);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .modal-status {
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .modal-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .lb-row {
+      border-radius: 12px;
+      border: 1px solid rgba(51, 65, 85, 0.8);
+      background: rgba(30, 41, 59, 0.55);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .lb-row.local {
+      background: rgba(30, 41, 59, 0.9);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .lb-row.highlight {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+    }
+
+    .lb-rank {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      background: #1e293b;
+      color: #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    .lb-rank.r1 { background: #f59e0b; color: #0b1120; }
+    .lb-rank.r2 { background: #cbd5e1; color: #0b1120; }
+    .lb-rank.r3 { background: #b45309; color: #f8fafc; }
+
+    .modal-footer {
+      padding: 12px 16px;
+      border-top: 1px solid #1e293b;
+      background: rgba(15, 23, 42, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ① 상단 헤더 (56px) -->
+    <header class="top-header">
+      <div class="brand-group">
+        <h1 class="brand-title font-display">TURBO LANE</h1>
+        <span id="levelBadge" class="level-badge font-numeric">LV.1</span>
+      </div>
+      <div class="header-actions">
+        <button id="pauseBtn" type="button" class="btn" disabled aria-label="게임 일시정지">
+          <span class="pause-label-full">일시정지</span>
+          <span class="pause-label-short">정지</span>
+        </button>
+        <button id="soundBtn" type="button" class="btn" aria-label="사운드 효과음 켜기" aria-pressed="false">
+          <span class="font-numeric">🔇 OFF</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ② 중앙 3D 게임 스테이지 -->
+    <main class="stage-main">
+      <div id="stageWrap" class="stage-wrap">
+        <div id="webglMount"></div>
+
+        <!-- 플레이 중 상단 HUD -->
+        <div id="stageHud" class="stage-hud hidden" aria-live="off">
+          <div class="stage-hud-inner">
+            <div class="hud-col">
+              <span class="hud-label">SCORE</span>
+              <span id="hudScore" class="hud-value font-numeric">0</span>
+            </div>
+            <div class="hud-col hud-col-center">
+              <span class="hud-label">BEST</span>
+              <span id="hudBest" class="hud-value hud-value-best font-numeric">0</span>
+            </div>
+            <div class="hud-col hud-col-right">
+              <span id="hudShield" class="shield-line">🛡️ 실드 없음</span>
+              <div class="boost-meter-row">
+                <span style="font-size: 12px;">⚡</span>
+                <div class="boost-track">
+                  <div id="hudBoostBar" class="boost-fill"></div>
+                </div>
+                <span id="hudBoostText" class="boost-text font-numeric">100%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1인칭 / 3인칭 시점 전환 버튼 -->
+        <div id="cameraToggleWrap" class="camera-toggle-wrap hidden">
+          <button id="cameraToggleBtn" type="button" class="btn camera-toggle-btn" aria-label="카메라 시점 전환">
+            <span>📷</span>
+            <span id="cameraToggleLabel">3인칭 체이스</span>
+            <span class="camera-key-hint font-numeric">[C]</span>
+          </button>
+        </div>
+
+        <!-- 3인칭 디지털 속도계 -->
+        <div id="speedometerBadge" class="speedo-badge hidden">
+          <span id="speedoValue" class="speedo-num font-numeric">137</span>
+          <span class="speedo-unit">km/h</span>
+        </div>
+
+        <!-- 시작 화면 -->
+        <div id="titleOverlay" class="overlay">
+          <div class="card">
+            <svg viewBox="0 0 210 42" class="emblem-svg" aria-hidden="true">
+              <path d="M12 32 L28 10 L194 10 L178 32 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+              <path d="M22 25 L34 15 L48 15 L36 25 Z" fill="#f59e0b" />
+              <text x="114" y="26" text-anchor="middle" fill="#f8fafc" font-size="15" font-weight="700" font-family="Chakra Petch, sans-serif" letter-spacing="2">TURBO LANE 3D</text>
+            </svg>
+            <h2 class="card-title">3D 야간 하이웨이 레이싱</h2>
+            <p id="titleBestLine" class="title-best font-numeric hidden"></p>
+            <div class="rules-box">
+              <p>1인칭 콕핏·3인칭 체이스 시점으로 차량을 피해 질주하세요.</p>
+              <p class="rules-sub">
+                <strong style="color:#f59e0b;">⚡번개</strong> 3초 무적·점수 2배 ·
+                <strong style="color:#38bdf8;">🛡️방패</strong> 충돌 1회 방어
+              </p>
+            </div>
+
+            <div class="selector-block">
+              <div class="selector-label">드라이빙 시점</div>
+              <div class="grid-2">
+                <button id="camThirdBtn" type="button" class="btn btn-active">3인칭 체이스</button>
+                <button id="camFirstBtn" type="button" class="btn">1인칭 콕핏</button>
+              </div>
+            </div>
+
+            <div class="selector-block">
+              <div class="selector-label">난이도 선택</div>
+              <div class="grid-2">
+                <button id="diffNormalBtn" type="button" class="btn btn-active">보통</button>
+                <button id="diffHardBtn" type="button" class="btn">어려움</button>
+              </div>
+            </div>
+
+            <div class="action-row">
+              <button id="startBtn" type="button" class="btn btn-primary flex-1" style="font-size:16px;">▶ 게임 시작</button>
+              <button id="openLbTitleBtn" type="button" class="btn btn-gold-outline">🏆 TOP 10</button>
+            </div>
+            <p class="hint-small">Enter 또는 Space 시작 · C 키로 1인칭/3인칭 전환</p>
+          </div>
+        </div>
+
+        <!-- 일시정지 화면 -->
+        <div id="pauseOverlay" class="overlay overlay-top-pad hidden">
+          <div class="card" style="max-width:340px;">
+            <h2 class="card-title" style="font-size:22px;">일시정지</h2>
+            <p id="pauseScoreText" style="font-size:15px; color:#94a3b8; margin-bottom:16px;">현재 점수 0 · LV.1</p>
+            <div class="stack-gap-12">
+              <button id="resumeBtn" type="button" class="btn btn-primary" style="font-size:16px;">▶ 계속하기</button>
+              <button id="pauseCamBtn" type="button" class="btn" style="color:#38bdf8; font-size:15px;">📷 1인칭 콕핏으로 전환</button>
+              <button id="pauseRestartBtn" type="button" class="btn" style="font-size:16px;">↻ 다시 시작</button>
+              <button id="pauseTitleBtn" type="button" class="btn" style="background:transparent; color:#94a3b8; font-size:15px;">처음 화면으로</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 게임 오버 화면 -->
+        <div id="gameoverOverlay" class="overlay overlay-top-pad hidden">
+          <div class="card">
+            <div id="newRecordBadge" class="hidden" style="color:#f59e0b; font-size:14px; font-weight:800; margin-bottom:2px;">🏆 최고 기록 경신!</div>
+            <h2 class="card-title" style="font-size:23px; margin-bottom:12px;">게임 오버</h2>
+
+            <div class="grid-3">
+              <div class="stat-box">
+                <span class="stat-label">최종 점수</span>
+                <span id="goScore" class="stat-val font-numeric">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">최고 기록</span>
+                <span id="goBest" class="stat-val font-numeric" style="color:#f59e0b;">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">주행 거리</span>
+                <span id="goDist" class="stat-val font-numeric" style="color:#38bdf8;">0m</span>
+              </div>
+            </div>
+
+            <form id="lbForm" class="lb-form">
+              <label for="nicknameInput" class="lb-form-label">온라인 순위표 점수 등록</label>
+              <div class="action-row">
+                <input id="nicknameInput" type="text" maxlength="12" placeholder="닉네임 (2~12자)" class="lb-input" />
+                <button id="lbSubmitBtn" type="submit" class="btn" style="background:#f59e0b; border-color:#f59e0b; color:#0b1120; font-weight:800; padding:0 16px;">등록</button>
+              </div>
+              <p id="lbError" class="lb-error hidden"></p>
+            </form>
+
+            <div id="lbSubmittedBanner" class="lb-submitted-banner hidden">
+              <span id="lbSubmittedText" style="font-size:14px; font-weight:700; color:#f8fafc;">순위표 등록 완료!</span>
+              <button id="openLbBannerBtn" type="button" class="btn btn-primary" style="padding:0 12px; font-size:13px;">순위 보기</button>
+            </div>
+
+            <div class="stack-gap-12">
+              <button id="retryBtn" type="button" class="btn btn-primary" style="font-size:16px;">↻ 다시 하기</button>
+              <div class="grid-2">
+                <button id="openLbGameoverBtn" type="button" class="btn btn-gold-outline">🏆 TOP 10</button>
+                <button id="goTitleBtn" type="button" class="btn">처음 화면</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ③ 하단 컨트롤 바 -->
+    <div class="control-bar">
+      <div class="control-grid">
+        <button id="ctrlLeftBtn" type="button" class="btn ctrl-btn" disabled aria-label="왼쪽 차선으로 이동">◀ 왼쪽</button>
+        <button id="ctrlBoostBtn" type="button" class="btn ctrl-btn" disabled aria-label="부스터 발동">⚡ 부스터</button>
+        <button id="ctrlRightBtn" type="button" class="btn ctrl-btn" disabled aria-label="오른쪽 차선으로 이동">오른쪽 ▶</button>
+      </div>
+    </div>
+
+    <!-- ④ 최하단 안내 및 Credits (14px 이상 고대비) -->
+    <footer class="footer-credits">
+      <div class="footer-inner">
+        <p class="footer-controls-hint">←/→ 이동 · Space 부스터 · C 1인칭/3인칭 · P 일시정지</p>
+        <p class="footer-credits-line">
+          <span class="credits-tag">Credits</span> · 내가 한 일: 게임 규칙·수치·밸런스 설계 · AI가 한 일: 코드·3D·오디오 생성 · 출처: 자체 제작(Three.js·Firebase) · AI 이미지: 미사용
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 온라인 TOP 10 순위표 모달 -->
+  <div id="leaderboardModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lbModalTitle">
+    <div id="leaderboardPanel" class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="lbModalTitle" class="modal-title">🏆 온라인 TOP 10 순위표</h2>
+          <div id="lbStatusBadge" class="modal-status" style="color:#f59e0b;">예시 랭킹 5개 + 로컬 기록 표시 중</div>
+        </div>
+        <button id="closeLbHeaderBtn" type="button" class="btn" aria-label="순위표 닫기">✕</button>
+      </div>
+      <div id="lbList" class="modal-list"></div>
+      <div class="modal-footer">
+        <span style="font-size:13px; color:#cbd5e1;">
+          내 기기 최고 점수: <strong id="lbLocalBest" class="font-numeric" style="color:#38bdf8;">0점</strong>
+        </span>
+        <button id="closeLbFooterBtn" type="button" class="btn btn-primary" style="padding:0 20px;">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // ============================================================================
+    // [Firebase Firestore 설정] 아래 firebaseConfig 객체에 본인 Firebase 프로젝트의
+    // 웹 앱 설정(apiKey, authDomain, projectId 등)을 복사해서 붙여넣어 주세요.
+    // 값을 입력하기 전까지는 에러 없이 5개의 기본 예시 랭킹 + 내 기기 로컬 점수가 표시됩니다.
+    // ============================================================================
+    const firebaseConfig = {
+      apiKey: 'YOUR_API_KEY',
+      authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
+      projectId: 'YOUR_PROJECT_ID',
+      storageBucket: 'YOUR_PROJECT_ID.appspot.com',
+      messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
+      appId: 'YOUR_APP_ID',
+    };
+
+    const LEADERBOARD_COLLECTION = 'turbo_lane_leaderboard';
+    const BEST_SCORE_KEY = 'turbo_lane_best_score_v1';
+    const LOCAL_LB_KEY = 'turbo_lane_local_leaderboard_v1';
+    const SAVED_NICKNAME_KEY = 'turbo_lane_nickname_v1';
+
+    const DEMO_ENTRIES = [
+      { id: 'demo-1', nickname: '드리프트킹', score: 2450, distanceMeters: 1840, level: 5, difficulty: 'hard', cameraMode: 'first', createdAtMs: 1733800000000, source: 'demo' },
+      { id: 'demo-2', nickname: '네온레이서', score: 1890, distanceMeters: 1410, level: 4, difficulty: 'hard', cameraMode: 'third', createdAtMs: 1733790000000, source: 'demo' },
+      { id: 'demo-3', nickname: '호라이즌질주', score: 1420, distanceMeters: 1120, level: 3, difficulty: 'normal', cameraMode: 'first', createdAtMs: 1733780000000, source: 'demo' },
+      { id: 'demo-4', nickname: '터보폭스', score: 980, distanceMeters: 790, level: 2, difficulty: 'normal', cameraMode: 'third', createdAtMs: 1733770000000, source: 'demo' },
+      { id: 'demo-5', nickname: '야간주행', score: 640, distanceMeters: 520, level: 2, difficulty: 'normal', cameraMode: 'first', createdAtMs: 1733760000000, source: 'demo' },
+    ];
+
+    function isFirebaseConfigured() {
+      return [firebaseConfig.apiKey, firebaseConfig.authDomain, firebaseConfig.projectId, firebaseConfig.appId].every((v) => {
+        if (typeof v !== 'string') return false;
+        const s = v.trim();
+        return s.length > 0 && !s.startsWith('YOUR_') && !s.includes('YOUR_PROJECT_ID');
+      });
+    }
+
+    function mergeAndRank(entries) {
+      return [...entries]
+        .sort((a, b) => (b.score !== a.score ? b.score - a.score : b.distanceMeters !== a.distanceMeters ? b.distanceMeters - a.distanceMeters : a.createdAtMs - b.createdAtMs))
+        .slice(0, 10);
+    }
+
+    function loadBestScore() {
+      try {
+        const val = Number.parseInt(localStorage.getItem(BEST_SCORE_KEY) || '0', 10);
+        return Number.isFinite(val) && val > 0 ? val : 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    function saveBestScore(score) {
+      try {
+        localStorage.setItem(BEST_SCORE_KEY, String(Math.floor(score)));
+      } catch {}
+    }
+
+    function loadLocalEntries() {
+      const entries = [];
+      try {
+        const raw = localStorage.getItem(LOCAL_LB_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) {
+            for (const item of arr) {
+              if (item && typeof item.nickname === 'string' && typeof item.score === 'number') {
+                entries.push({
+                  id: String(item.id || `local-${item.createdAtMs || Date.now()}`),
+                  nickname: item.nickname.slice(0, 12),
+                  score: Math.max(0, Math.floor(item.score)),
+                  distanceMeters: Math.max(0, Math.floor(item.distanceMeters || 0)),
+                  level: Math.max(1, Math.floor(item.level || 1)),
+                  difficulty: item.difficulty === 'hard' ? 'hard' : 'normal',
+                  cameraMode: item.cameraMode === 'first' ? 'first' : 'third',
+                  createdAtMs: Number(item.createdAtMs || Date.now()),
+                  source: 'local',
+                });
+              }
+            }
+          }
+        }
+        const bestVal = loadBestScore();
+        if (bestVal > 0 && !entries.some((e) => e.score >= bestVal)) {
+          entries.push({
+            id: 'local-best-score',
+            nickname: '내 최고 기록',
+            score: bestVal,
+            distanceMeters: 0,
+            level: Math.min(5, Math.floor(bestVal / 500) + 1),
+            difficulty: 'normal',
+            cameraMode: 'third',
+            createdAtMs: Date.now(),
+            source: 'local',
+          });
+        }
+      } catch {}
+      return entries;
+    }
+
+    function getFallbackLeaderboard() {
+      return mergeAndRank([...loadLocalEntries(), ...DEMO_ENTRIES]);
+    }
+
+    let firestoreCtx = null;
+    let leaderboardEntries = getFallbackLeaderboard();
+    let leaderboardMode = 'fallback';
+    let highlightedEntryId = null;
+
+    async function initLeaderboard() {
+      if (!isFirebaseConfigured()) {
+        leaderboardEntries = getFallbackLeaderboard();
+        leaderboardMode = 'fallback';
+        return;
+      }
+      try {
+        const [{ initializeApp, getApps }, fs] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'),
+        ]);
+        const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
+        const db = fs.getFirestore(app);
+        firestoreCtx = { db, fs };
+        const q = fs.query(
+          fs.collection(db, LEADERBOARD_COLLECTION),
+          fs.orderBy('score', 'desc'),
+          fs.limit(10)
+        );
+        fs.onSnapshot(
+          q,
+          (snap) => {
+            leaderboardEntries = mergeAndRank(
+              snap.docs.map((d) => {
+                const data = d.data();
+                return {
+                  id: d.id,
+                  nickname: String(data.nickname || '익명').slice(0, 12),
+                  score: Math.max(0, Math.floor(Number(data.score) || 0)),
+                  distanceMeters: Math.max(0, Math.floor(Number(data.distanceMeters) || 0)),
+                  level: Math.max(1, Math.floor(Number(data.level) || 1)),
+                  difficulty: data.difficulty === 'hard' ? 'hard' : 'normal',
+                  cameraMode: data.cameraMode === 'first' ? 'first' : 'third',
+                  createdAtMs: typeof data.createdAt?.toMillis === 'function' ? data.createdAt.toMillis() : Number(data.createdAtMs || Date.now()),
+                  source: 'firestore',
+                };
+              })
+            );
+            leaderboardMode = 'firestore';
+            renderLeaderboardModal();
+          },
+          () => {
+            leaderboardEntries = getFallbackLeaderboard();
+            leaderboardMode = 'fallback';
+          }
+        );
+      } catch {
+        leaderboardEntries = getFallbackLeaderboard();
+        leaderboardMode = 'fallback';
+      }
+    }
+
+    async function submitScoreToLeaderboard(rawNickname, worldSnap) {
+      const sanitized = rawNickname.replace(/\s+/g, ' ').trim().slice(0, 12);
+      if (!sanitized) throw new Error('닉네임을 입력해 주세요.');
+      if (sanitized.length < 2) throw new Error('닉네임은 2글자 이상 입력해 주세요.');
+      try { localStorage.setItem(SAVED_NICKNAME_KEY, sanitized); } catch {}
+
+      const now = Date.now();
+      const entry = {
+        id: `local-${now}-${Math.random().toString(36).slice(2, 6)}`,
+        nickname: sanitized,
+        score: Math.max(0, Math.floor(worldSnap.score)),
+        distanceMeters: Math.max(0, Math.floor(worldSnap.distanceMeters)),
+        level: Math.max(1, Math.floor(worldSnap.level)),
+        difficulty: worldSnap.difficulty,
+        cameraMode: worldSnap.cameraMode,
+        createdAtMs: now,
+        source: 'local',
+      };
+
+      if (firestoreCtx) {
+        try {
+          const { db, fs } = firestoreCtx;
+          const docRef = await fs.addDoc(fs.collection(db, LEADERBOARD_COLLECTION), {
+            nickname: entry.nickname,
+            score: entry.score,
+            distanceMeters: entry.distanceMeters,
+            level: entry.level,
+            difficulty: entry.difficulty,
+            cameraMode: entry.cameraMode,
+            createdAtMs: now,
+            createdAt: fs.serverTimestamp(),
+          });
+          highlightedEntryId = docRef.id;
+          return { rank: null };
+        } catch {}
+      }
+
+      try {
+        const existing = loadLocalEntries().filter((e) => e.id !== 'local-best-score');
+        const nextLocal = mergeAndRank([entry, ...existing]).slice(0, 20);
+        localStorage.setItem(LOCAL_LB_KEY, JSON.stringify(nextLocal));
+      } catch {}
+      leaderboardEntries = getFallbackLeaderboard();
+      highlightedEntryId = entry.id;
+      const idx = leaderboardEntries.findIndex((e) => e.id === entry.id);
+      return { rank: idx >= 0 ? idx + 1 : null };
+    }
+
+    // ==================== 게임 상수 & 순수 엔진 ====================
+    const LANE_CENTERS = [-3.5, 0, 3.5];
+    const ROAD_WIDTH = 11.6;
+    const SPAWN_Z = -165;
+    const DESPAWN_Z = 18;
+    const TOP_BAND_Z = -115;
+    const LANE_CHANGE_DURATION = 0.15;
+    const BOOST_DURATION = 3.0;
+    const BOOST_MAX_DURATION = 4.5;
+    const BOOST_SPEED_MULT = 1.55;
+    const BOOST_SCORE_MULT = 2;
+    const BOOST_RECHARGE_PER_SEC = 10;
+    const SHIELD_INVULN_DURATION = 1.1;
+    const POINTS_PER_LEVEL = 500;
+    const MAX_LEVEL = 5;
+    const PARTICLE_POOL_SIZE = 120;
+
+    const DIFFICULTIES = {
+      normal: { baseSpeed: 38, speedPerLevel: 6.5, baseSpawnInterval: 1.25, spawnIntervalStep: 0.13, minSpawnInterval: 0.58, doubleSpawnChance: 0.28, scoreRatePerSec: 65, interceptorMinLevel: 3 },
+      hard: { baseSpeed: 46, speedPerLevel: 7.5, baseSpawnInterval: 0.98, spawnIntervalStep: 0.12, minSpawnInterval: 0.44, doubleSpawnChance: 0.42, scoreRatePerSec: 85, interceptorMinLevel: 2 },
+    };
+
+    const PALETTES = {
+      sedan: [{ color: '#ef4444', accent: '#fca5a5' }, { color: '#10b981', accent: '#6ee7b7' }, { color: '#cbd5e1', accent: '#f1f5f9' }],
+      van: [{ color: '#f59e0b', accent: '#fde68a' }, { color: '#6366f1', accent: '#a5b4fc' }],
+      interceptor: [{ color: '#a855f7', accent: '#e9d5ff' }, { color: '#ec4899', accent: '#fbcfe8' }],
+    };
+
+    // ==================== Web Audio API 절차적 효과음 ====================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+      }
+      setEnabled(next) {
+        this.enabled = next;
+        if (next) this.ensureCtx();
+      }
+      ensureCtx() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return this.ctx;
+      }
+      tone(f0, f1, dur, type, peak, delay = 0) {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f0, now);
+        if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), now + dur);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(peak, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+      playStart() { this.tone(260, 520, 0.14, 'triangle', 0.14, 0); this.tone(520, 780, 0.16, 'triangle', 0.12, 0.09); }
+      playLane() { const j = 0.94 + Math.random() * 0.12; this.tone(320 * j, 190 * j, 0.075, 'sine', 0.09); }
+      playBoost() { this.tone(220, 880, 0.28, 'sawtooth', 0.1); this.tone(440, 1180, 0.24, 'triangle', 0.09, 0.04); }
+      playShieldPickup() { this.tone(523.25, 523.25, 0.11, 'sine', 0.12, 0); this.tone(659.25, 659.25, 0.12, 'sine', 0.12, 0.06); this.tone(783.99, 783.99, 0.16, 'triangle', 0.11, 0.12); }
+      playShieldBreak() { this.tone(620, 140, 0.22, 'sawtooth', 0.15, 0); this.tone(410, 110, 0.18, 'square', 0.08, 0.02); }
+      playSmash() { this.tone(180, 70, 0.14, 'square', 0.12, 0); this.tone(480, 720, 0.1, 'triangle', 0.08, 0.03); }
+      playLevelUp() { this.tone(440, 440, 0.09, 'triangle', 0.11, 0); this.tone(554.37, 554.37, 0.09, 'triangle', 0.11, 0.08); this.tone(659.25, 659.25, 0.15, 'triangle', 0.12, 0.16); }
+      playCrash() {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        this.tone(140, 38, 0.36, 'sawtooth', 0.22, 0);
+        const len = Math.floor(ctx.sampleRate * 0.32);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(950, ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.3);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.24, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
+        noise.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+        noise.start();
+      }
+      handleEvents(events) {
+        if (!this.enabled) return;
+        for (const ev of events) {
+          if (ev === 'lane') this.playLane();
+          else if (ev === 'boost') this.playBoost();
+          else if (ev === 'shield_on') this.playShieldPickup();
+          else if (ev === 'shield_off') this.playShieldBreak();
+          else if (ev === 'smash') this.playSmash();
+          else if (ev === 'level') this.playLevelUp();
+          else if (ev === 'crash') this.playCrash();
+        }
+      }
+    }
+    const soundEngine = new SoundEngine();
+
+    // ==================== 게임 상태 생성 & 시뮬레이션 ====================
+    function createWorld(difficulty, bestScore, status = 'title', cameraMode = 'third') {
+      const particles = Array.from({ length: PARTICLE_POOL_SIZE }, () => ({
+        active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 0.14, life: 0, maxLife: 0.4, color: '#38bdf8',
+      }));
+      const speed = DIFFICULTIES[difficulty].baseSpeed;
+      return {
+        status, difficulty, cameraMode,
+        targetLane: 1, playerX: 0, slideStartX: 0, slideElapsed: LANE_CHANGE_DURATION, isSliding: false,
+        tiltAngle: 0, steerAmount: 0,
+        score: 0, scoreAcc: 0, bestScore: Math.max(0, Math.floor(bestScore)), isNewRecord: false,
+        distanceMeters: 0, level: 1, elapsedTime: 0,
+        hasShield: false, boostTimer: 0, boostCharge: 100, invulnTimer: 0,
+        roadOffset: 0, currentSpeed: speed, speedKmh: Math.round(speed * 3.6), wheelSpin: 0,
+        spawnTimer: 0.25, itemTimer: 1.8, nextId: 1,
+        obstacles: [], items: [], particles, particleCursor: 0,
+        hitstopTimer: 0, shakeTrauma: 0, events: [],
+      };
+    }
+
+    function spawnParticles(world, x, y, z, count, color, scale = 1) {
+      for (let i = 0; i < count; i++) {
+        const p = world.particles[world.particleCursor];
+        world.particleCursor = (world.particleCursor + 1) % world.particles.length;
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
+        const horiz = (2.5 + Math.random() * 6.5) * scale;
+        p.active = true; p.x = x; p.y = y; p.z = z;
+        p.vx = Math.cos(ang) * horiz; p.vy = (1.5 + Math.random() * 5) * scale; p.vz = Math.sin(ang) * horiz + 6;
+        p.size = 0.12 + Math.random() * 0.16; p.maxLife = 0.25 + Math.random() * 0.35; p.life = p.maxLife; p.color = color;
+      }
+    }
+
+    function requestLaneChange(world, delta) {
+      if (world.status !== 'playing') return false;
+      const next = Math.max(0, Math.min(2, world.targetLane + delta));
+      if (next === world.targetLane) return false;
+      world.slideStartX = world.playerX;
+      world.targetLane = next;
+      world.slideElapsed = 0;
+      world.isSliding = true;
+      world.events.push('lane');
+      return true;
+    }
+
+    function triggerManualBoost(world) {
+      if (world.status !== 'playing' || world.boostCharge < 100 || world.boostTimer > 0) return false;
+      world.boostCharge = 0;
+      world.boostTimer = BOOST_DURATION;
+      world.shakeTrauma = Math.min(1, world.shakeTrauma + 0.35);
+      spawnParticles(world, world.playerX, 0.35, 2.2, 16, '#38bdf8', 1.2);
+      world.events.push('boost');
+      return true;
+    }
+
+    function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+    function getOccupiedFarLanes(obstacles) {
+      const set = new Set();
+      for (const o of obstacles) {
+        if (o.z < TOP_BAND_Z && !o.smashed) {
+          set.add(o.lane);
+          if (o.telegraphLane !== null) set.add(o.telegraphLane);
+        }
+      }
+      return set;
+    }
+
+    function spawnObstacle(world, lane, z) {
+      const cfg = DIFFICULTIES[world.difficulty];
+      const r = Math.random();
+      const kind = world.level >= cfg.interceptorMinLevel && r > 0.72 ? 'interceptor' : r > 0.44 ? 'van' : 'sedan';
+      const palList = PALETTES[kind];
+      const pal = palList[Math.floor(Math.random() * palList.length)];
+      const dims = kind === 'van' ? { w: 2.15, l: 4.95, sr: 0.32 + Math.random() * 0.05 }
+        : kind === 'interceptor' ? { w: 1.98, l: 4.4, sr: 0.48 + Math.random() * 0.06 }
+        : { w: 1.92, l: 4.2, sr: 0.38 + Math.random() * 0.08 };
+      world.obstacles.push({
+        id: world.nextId++, kind, lane, x: LANE_CENTERS[lane], z,
+        width: dims.w, length: dims.l, speedRatio: dims.sr,
+        color: pal.color, accentColor: pal.accent,
+        smashed: false, smashVx: 0, smashVy: 0, smashVz: 0, smashRot: 0, yOffset: 0,
+        telegraphLane: null, telegraphTimer: 0, laneSlideFromX: LANE_CENTERS[lane], laneSlideElapsed: 0, laneSlideActive: false,
+      });
+    }
+
+    function stepWorld(world, rawDt) {
+      world.events = [];
+      const dt = Math.min(Math.max(rawDt, 0), 0.05);
+
+      if (world.status === 'title') {
+        world.roadOffset += 24 * dt;
+        world.wheelSpin = (world.wheelSpin + 24 * dt * 2.4) % (Math.PI * 2);
+        world.elapsedTime += dt;
+        return;
+      }
+
+      if (world.status !== 'playing') {
+        world.shakeTrauma = Math.max(0, world.shakeTrauma - dt * 2.5);
+        return;
+      }
+
+      world.shakeTrauma = Math.max(0, world.shakeTrauma - dt * 2.2);
+
+      for (const p of world.particles) {
+        if (!p.active) continue;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+        p.vy -= 14 * dt;
+        if (p.y < 0.05) { p.y = 0.05; p.vy *= -0.35; }
+        p.life -= dt;
+        if (p.life <= 0) p.active = false;
+      }
+
+      if (world.hitstopTimer > 0) { world.hitstopTimer = Math.max(0, world.hitstopTimer - dt); return; }
+
+      world.elapsedTime += dt;
+      if (world.boostTimer > 0) world.boostTimer = Math.max(0, world.boostTimer - dt);
+      else world.boostCharge = Math.min(100, world.boostCharge + BOOST_RECHARGE_PER_SEC * dt);
+      if (world.invulnTimer > 0) world.invulnTimer = Math.max(0, world.invulnTimer - dt);
+
+      const isBoosting = world.boostTimer > 0;
+      const cfg = DIFFICULTIES[world.difficulty];
+      const base = cfg.baseSpeed + (world.level - 1) * cfg.speedPerLevel;
+      world.currentSpeed = isBoosting ? base * BOOST_SPEED_MULT : base;
+      world.speedKmh = Math.round(world.currentSpeed * 3.6);
+      world.roadOffset += world.currentSpeed * dt;
+      world.wheelSpin = (world.wheelSpin + world.currentSpeed * dt * 2.4) % (Math.PI * 2);
+      world.distanceMeters += world.currentSpeed * dt * 0.45;
+
+      world.scoreAcc += cfg.scoreRatePerSec * (isBoosting ? BOOST_SCORE_MULT : 1) * dt;
+      if (world.scoreAcc >= 1) {
+        const gained = Math.floor(world.scoreAcc);
+        world.scoreAcc -= gained;
+        world.score += gained;
+        if (world.score > world.bestScore) { world.bestScore = world.score; world.isNewRecord = true; }
+        const nextLvl = Math.min(MAX_LEVEL, Math.max(1, Math.floor(world.score / POINTS_PER_LEVEL) + 1));
+        if (nextLvl > world.level) { world.level = nextLvl; world.events.push('level'); }
+      }
+
+      const targetX = LANE_CENTERS[world.targetLane];
+      if (world.isSliding) {
+        world.slideElapsed = Math.min(LANE_CHANGE_DURATION, world.slideElapsed + dt);
+        const t = easeOutCubic(world.slideElapsed / LANE_CHANGE_DURATION);
+        const prevX = world.playerX;
+        world.playerX = world.slideStartX + (targetX - world.slideStartX) * t;
+        const vx = (world.playerX - prevX) / Math.max(dt, 0.001);
+        world.steerAmount = Math.max(-1, Math.min(1, vx / 28));
+        world.tiltAngle = -world.steerAmount * 0.12;
+        if (world.slideElapsed >= LANE_CHANGE_DURATION) {
+          world.playerX = targetX; world.isSliding = false; world.steerAmount = 0; world.tiltAngle = 0;
+        }
+      } else {
+        world.playerX = targetX;
+        world.steerAmount *= 0.72;
+        world.tiltAngle *= 0.72;
+      }
+
+      if (isBoosting && Math.random() < 0.85) {
+        spawnParticles(world, world.playerX - 0.55, 0.25, 2.25, 1, '#38bdf8', 0.45);
+        spawnParticles(world, world.playerX + 0.55, 0.25, 2.25, 1, '#f59e0b', 0.4);
+      }
+
+      world.spawnTimer -= dt;
+      if (world.spawnTimer <= 0) {
+        const occ = getOccupiedFarLanes(world.obstacles);
+        const avail = [0, 1, 2].filter((l) => !occ.has(l));
+        if (avail.length > 1) {
+          const l1 = avail[Math.floor(Math.random() * avail.length)];
+          spawnObstacle(world, l1, SPAWN_Z);
+          if (avail.length >= 3 && Math.random() < cfg.doubleSpawnChance + (world.level - 1) * 0.04) {
+            const rem = avail.filter((l) => l !== l1);
+            spawnObstacle(world, rem[Math.floor(Math.random() * rem.length)], SPAWN_Z - 12);
+          }
+        }
+        world.spawnTimer = Math.max(cfg.minSpawnInterval, cfg.baseSpawnInterval - (world.level - 1) * cfg.spawnIntervalStep);
+      }
+
+      world.itemTimer -= dt;
+      if (world.itemTimer <= 0) {
+        const occ = getOccupiedFarLanes(world.obstacles);
+        const avail = [0, 1, 2].filter((l) => !occ.has(l));
+        if (avail.length > 0) {
+          const lane = avail[Math.floor(Math.random() * avail.length)];
+          const kind = !world.hasShield && Math.random() < 0.45 ? 'shield' : 'boost';
+          world.items.push({ id: world.nextId++, kind, lane, x: LANE_CENTERS[lane], z: SPAWN_Z + 12, radius: 0.95, pulse: Math.random() * Math.PI * 2 });
+        }
+        world.itemTimer = 5.2 + Math.random() * 3.0;
+      }
+
+      const pHalfW = 1.95 * 0.46;
+      const pHalfL = 4.35 * 0.45;
+
+      for (let i = world.items.length - 1; i >= 0; i--) {
+        const it = world.items[i];
+        it.z += world.currentSpeed * 0.78 * dt;
+        it.pulse += dt * 5;
+        if (Math.abs(it.x - world.playerX) < pHalfW + it.radius * 0.75 && Math.abs(it.z) < pHalfL + it.radius * 0.8) {
+          if (it.kind === 'boost') {
+            world.boostTimer = Math.min(BOOST_MAX_DURATION, world.boostTimer > 0 ? world.boostTimer + 2.0 : BOOST_DURATION);
+            world.boostCharge = Math.min(100, world.boostCharge + 35);
+            world.shakeTrauma = Math.min(1, world.shakeTrauma + 0.3);
+            spawnParticles(world, it.x, 0.8, it.z, 14, '#f59e0b', 1.1);
+            world.events.push('boost');
+          } else {
+            world.hasShield = true;
+            spawnParticles(world, it.x, 0.8, it.z, 14, '#38bdf8', 1.0);
+            world.events.push('shield_on');
+          }
+          world.items.splice(i, 1);
+          continue;
+        }
+        if (it.z > DESPAWN_Z) world.items.splice(i, 1);
+      }
+
+      for (let i = world.obstacles.length - 1; i >= 0; i--) {
+        const obs = world.obstacles[i];
+        if (obs.smashed) {
+          obs.x += obs.smashVx * dt; obs.yOffset = Math.max(0, obs.yOffset + obs.smashVy * dt);
+          obs.smashVy -= 18 * dt; obs.z += obs.smashVz * dt; obs.smashRot += 6.5 * dt;
+          if (obs.z < -200 || obs.z > DESPAWN_Z + 18 || Math.abs(obs.x) > 35) world.obstacles.splice(i, 1);
+          continue;
+        }
+        obs.z += world.currentSpeed * (1 - obs.speedRatio) * dt;
+        if (obs.kind === 'interceptor' && obs.telegraphLane === null && !obs.laneSlideActive && obs.z > -130 && obs.z < -38 && Math.random() < 0.012) {
+          const dir = obs.lane === 0 ? 1 : obs.lane === 2 ? -1 : Math.random() < 0.5 ? -1 : 1;
+          const cand = obs.lane + dir;
+          const blocked = world.obstacles.some((o) => o.id !== obs.id && !o.smashed && (o.lane === cand || o.telegraphLane === cand) && Math.abs(o.z - obs.z) < 28);
+          if (!blocked) { obs.telegraphLane = cand; obs.telegraphTimer = 0.5; }
+        }
+        if (obs.telegraphLane !== null) {
+          obs.telegraphTimer -= dt;
+          if (obs.telegraphTimer <= 0) {
+            obs.lane = obs.telegraphLane; obs.telegraphLane = null;
+            obs.laneSlideFromX = obs.x; obs.laneSlideElapsed = 0; obs.laneSlideActive = true;
+          }
+        }
+        if (obs.laneSlideActive) {
+          obs.laneSlideElapsed = Math.min(0.22, obs.laneSlideElapsed + dt);
+          obs.x = obs.laneSlideFromX + (LANE_CENTERS[obs.lane] - obs.laneSlideFromX) * easeOutCubic(obs.laneSlideElapsed / 0.22);
+          if (obs.laneSlideElapsed >= 0.22) { obs.x = LANE_CENTERS[obs.lane]; obs.laneSlideActive = false; }
+        }
+
+        const hitX = Math.abs(obs.x - world.playerX) < pHalfW * 0.85 + obs.width * 0.42;
+        const hitZ = Math.abs(obs.z) < pHalfL * 0.85 + obs.length * 0.42;
+        if (hitX && hitZ) {
+          if (isBoosting) {
+            obs.smashed = true; obs.smashVx = obs.x >= world.playerX ? 14 : -14; obs.smashVy = 8.5; obs.smashVz = -26;
+            world.score += 50;
+            if (world.score > world.bestScore) { world.bestScore = world.score; world.isNewRecord = true; }
+            world.shakeTrauma = Math.min(1, world.shakeTrauma + 0.4);
+            spawnParticles(world, obs.x, 1.0, obs.z, 18, '#38bdf8', 1.3);
+            world.events.push('smash');
+            continue;
+          }
+          if (world.invulnTimer > 0) continue;
+          if (world.hasShield) {
+            world.hasShield = false; world.invulnTimer = SHIELD_INVULN_DURATION;
+            obs.smashed = true; obs.smashVx = obs.x >= world.playerX ? 12 : -12; obs.smashVy = 7.5; obs.smashVz = -20;
+            world.hitstopTimer = 0.045; world.shakeTrauma = Math.min(1, world.shakeTrauma + 0.65);
+            spawnParticles(world, world.playerX, 0.9, -1.5, 22, '#38bdf8', 1.4);
+            world.events.push('shield_off');
+            continue;
+          }
+          world.status = 'gameover'; world.hitstopTimer = 0.06; world.shakeTrauma = 1;
+          spawnParticles(world, world.playerX, 0.8, 0, 28, '#f59e0b', 1.6);
+          spawnParticles(world, world.playerX, 0.8, 0, 16, '#ef4444', 1.2);
+          world.events.push('crash');
+          return;
+        }
+        if (obs.z > DESPAWN_Z) world.obstacles.splice(i, 1);
+      }
+    }
+
+    // ==================== Three.js 3D 절차적 텍스처 & 모델 ====================
+    function createRoadTex(maxAniso) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 4000; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(15,23,42,0.25)' : 'rgba(148,163,184,0.05)';
+        ctx.fillRect((i * 73) % 512, (i * 137) % 512, 2, 2);
+      }
+      ctx.fillStyle = 'rgba(11,17,32,0.22)';
+      for (const cx of [88, 256, 424]) { ctx.fillRect(cx - 34, 0, 18, 512); ctx.fillRect(cx + 16, 0, 18, 512); }
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(10, 0, 5, 512); ctx.fillRect(497, 0, 5, 512);
+      ctx.fillStyle = '#f8fafc';
+      for (const dx of [171, 341]) { ctx.fillRect(dx - 3, 24, 6, 110); ctx.fillRect(dx - 3, 280, 6, 110); }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, 14); tex.anisotropy = Math.min(8, maxAniso);
+      return tex;
+    }
+
+    function createKerbTex(maxAniso) {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f59e0b'; ctx.fillRect(0, 0, 64, 128);
+      ctx.fillStyle = '#334155'; ctx.fillRect(0, 128, 64, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, 28); tex.anisotropy = Math.min(8, maxAniso);
+      return tex;
+    }
+
+    function createShadowTex() {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 12, 64, 64, 62);
+      g.addColorStop(0, 'rgba(2,6,23,0.72)'); g.addColorStop(0.6, 'rgba(2,6,23,0.35)'); g.addColorStop(1, 'rgba(2,6,23,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createDashCluster() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+      const ctx = c.getContext('2d');
+      const texture = new THREE.CanvasTexture(c); texture.colorSpace = THREE.SRGBColorSpace;
+      let lastKey = '';
+      const update = (kmh, lvl, boosting, charge, shield) => {
+        const k = `${kmh}:${lvl}:${boosting ? 1 : 0}:${charge}:${shield ? 1 : 0}`;
+        if (k === lastKey) return;
+        lastKey = k;
+        ctx.fillStyle = '#090f1d'; ctx.fillRect(0, 0, 512, 160);
+        ctx.strokeStyle = boosting ? '#f59e0b' : '#38bdf8'; ctx.lineWidth = 4; ctx.strokeRect(4, 4, 504, 152);
+        ctx.fillStyle = '#94a3b8'; ctx.font = '700 18px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('KM/H', 26, 40);
+        ctx.fillStyle = boosting ? '#f59e0b' : '#f8fafc'; ctx.font = '800 68px monospace'; ctx.fillText(String(kmh), 24, 114);
+        ctx.textAlign = 'center'; ctx.fillStyle = '#94a3b8'; ctx.font = '700 18px sans-serif'; ctx.fillText('TURBO LV', 266, 40);
+        ctx.fillStyle = '#38bdf8'; ctx.font = '800 54px monospace'; ctx.fillText(`L${lvl}`, 266, 108);
+        ctx.textAlign = 'right'; ctx.fillStyle = shield ? '#38bdf8' : '#64748b'; ctx.font = '700 20px sans-serif'; ctx.fillText(shield ? 'SHIELD ON' : 'NO SHIELD', 484, 44);
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(344, 72, 140, 22);
+        ctx.fillStyle = boosting ? '#f59e0b' : '#38bdf8';
+        ctx.fillRect(344, 72, 140 * (boosting ? 1 : Math.min(1, charge / 100)), 22);
+        ctx.fillStyle = boosting ? '#f59e0b' : '#f8fafc'; ctx.font = '700 18px monospace';
+        ctx.fillText(boosting ? 'BOOST 2X' : `NITRO ${charge}%`, 484, 128);
+        texture.needsUpdate = true;
+      };
+      update(137, 1, false, 100, false);
+      return { texture, update };
+    }
+
+    function createWheel(r, w) {
+      const g = new THREE.Group();
+      const tireGeo = new THREE.CylinderGeometry(r, r, w, 18); tireGeo.rotateZ(Math.PI / 2);
+      const tire = new THREE.Mesh(tireGeo, new THREE.MeshStandardMaterial({ color: 0x0b101b, roughness: 0.9, metalness: 0.06 }));
+      const rimGeo = new THREE.CylinderGeometry(r * 0.63, r * 0.63, w + 0.02, 12); rimGeo.rotateZ(Math.PI / 2);
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.9 });
+      const rim = new THREE.Mesh(rimGeo, rimMat);
+      const spGeo = new THREE.BoxGeometry(w + 0.03, r * 1.12, r * 0.14);
+      const sp1 = new THREE.Mesh(spGeo, rimMat);
+      const sp2 = new THREE.Mesh(spGeo, rimMat); sp2.rotation.x = Math.PI / 2;
+      g.add(tire, rim, sp1, sp2);
+      return g;
+    }
+
+    function createCabinGeo(width) {
+      const shape = new THREE.Shape();
+      shape.moveTo(-1.15, 0); shape.lineTo(-0.55, 0.44); shape.lineTo(0.32, 0.46); shape.lineTo(1.18, 0.04); shape.lineTo(1.18, 0); shape.closePath();
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 2 });
+      geo.center(); geo.rotateY(-Math.PI / 2);
+      return geo;
+    }
+
+    function buildPlayerCar(shadowTex, dashCluster) {
+      const root = new THREE.Group();
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 5.3), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.58, depthWrite: false }));
+      shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02; root.add(shadow);
+
+      const chassisGroup = new THREE.Group(); root.add(chassisGroup);
+      const paintMat = new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, metalness: 0.78, roughness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.06 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.6 });
+      const carbonMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.58, metalness: 0.35 });
+      const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.22, metalness: 0.18 });
+      const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x070e1a, roughness: 0.08, metalness: 0.2, clearcoat: 1.0 });
+
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.38, 4.32), paintMat); lower.position.set(0, 0.42, 0);
+      const hL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, 1.55), paintMat); hL.position.set(-0.92, 0.48, 1.15);
+      const hR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, 1.55), paintMat); hR.position.set(0.92, 0.48, 1.15);
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.18, 1.85), paintMat); hood.position.set(0, 0.63, -1.25); hood.rotation.x = 0.08;
+      const stL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.015, 1.84), stripeMat); stL.position.set(-0.12, 0.725, -1.25); stL.rotation.x = 0.08;
+      const stR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.015, 1.84), stripeMat); stR.position.set(0.12, 0.725, -1.25); stR.rotation.x = 0.08;
+      const split = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.08, 0.42), carbonMat); split.position.set(0, 0.21, -2.08);
+      const diff = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.18, 0.36), carbonMat); diff.position.set(0, 0.23, 2.08);
+      chassisGroup.add(lower, hL, hR, hood, stL, stR, split, diff);
+
+      const cabinGroup = new THREE.Group();
+      const cabinMesh = new THREE.Mesh(createCabinGeo(1.42), glassMat); cabinMesh.position.set(0, 0.85, 0.22);
+      const roofTrim = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.05, 0.92), paintMat); roofTrim.position.set(0, 1.11, 0.12);
+      cabinGroup.add(cabinMesh, roofTrim); chassisGroup.add(cabinGroup);
+
+      const roofSpoilerGroup = new THREE.Group();
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.06, 0.32), carbonMat); wing.position.set(0, 1.04, 1.98);
+      const wAcc = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.03, 0.06), accentMat); wAcc.position.set(0, 1.06, 2.13);
+      const sGeo = new THREE.BoxGeometry(0.07, 0.4, 0.18);
+      const sL = new THREE.Mesh(sGeo, carbonMat); sL.position.set(-0.58, 0.82, 1.94);
+      const sR = new THREE.Mesh(sGeo, carbonMat); sR.position.set(0.58, 0.82, 1.94);
+      roofSpoilerGroup.add(wing, wAcc, sL, sR); chassisGroup.add(roofSpoilerGroup);
+
+      const hlMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xe0f2fe, emissiveIntensity: 2.4 });
+      const tlMat = new THREE.MeshStandardMaterial({ color: 0xff1e42, emissive: 0xf43f5e, emissiveIntensity: 2.3 });
+      const hlL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.08), hlMat); hlL.position.set(-0.66, 0.52, -2.15);
+      const hlR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.08), hlMat); hlR.position.set(0.66, 0.52, -2.15);
+      const tailBar = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.09, 0.06), tlMat); tailBar.position.set(0, 0.56, 2.16);
+      chassisGroup.add(hlL, hlR, tailBar);
+
+      const hlPool = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 16), new THREE.MeshBasicMaterial({ map: shadowTex, color: 0xbae6fd, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
+      hlPool.rotation.x = -Math.PI / 2; hlPool.position.set(0, 0.03, -9.8); chassisGroup.add(hlPool);
+
+      const exGeo = new THREE.CylinderGeometry(0.09, 0.1, 0.22, 12); exGeo.rotateX(Math.PI / 2);
+      const exMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.22 });
+      const exL = new THREE.Mesh(exGeo, exMat); exL.position.set(-0.56, 0.25, 2.2);
+      const exR = new THREE.Mesh(exGeo, exMat); exR.position.set(0.56, 0.25, 2.2);
+      chassisGroup.add(exL, exR);
+
+      const fGeo = new THREE.ConeGeometry(0.15, 1.45, 12); fGeo.rotateX(Math.PI / 2); fGeo.translate(0, 0, 0.72);
+      const fMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 });
+      const flameLeft = new THREE.Mesh(fGeo, fMat); flameLeft.position.set(-0.56, 0.25, 2.25); flameLeft.visible = false;
+      const flameRight = new THREE.Mesh(fGeo, fMat); flameRight.position.set(0.56, 0.25, 2.25); flameRight.visible = false;
+      chassisGroup.add(flameLeft, flameRight);
+
+      const wheels = [];
+      for (const [wx, wy, wz] of [[-0.96, 0.35, -1.36], [0.96, 0.35, -1.36], [-0.96, 0.35, 1.38], [0.96, 0.35, 1.38]]) {
+        const w = createWheel(0.35, 0.28); w.position.set(wx, wy, wz); chassisGroup.add(w); wheels.push(w);
+      }
+
+      const shieldDome = new THREE.Mesh(new THREE.SphereGeometry(2.55, 24, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
+      shieldDome.scale.set(0.76, 0.54, 1.15); shieldDome.position.set(0, 0.7, 0); shieldDome.visible = false;
+      chassisGroup.add(shieldDome);
+
+      // 1인칭 콕핏 (스티어링 휠 + OLED 대시보드 + A필러 + 사이드미러)
+      const cockpitGroup = new THREE.Group(); cockpitGroup.visible = false; chassisGroup.add(cockpitGroup);
+      const dashBase = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.26, 0.42), carbonMat); dashBase.position.set(0, 0.78, -0.96);
+      const dashScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.39, 0.12), new THREE.MeshBasicMaterial({ map: dashCluster.texture }));
+      dashScreen.position.set(0, 0.97, -0.82); dashScreen.rotation.x = -0.14;
+      const pGeo = new THREE.BoxGeometry(0.065, 0.78, 0.075);
+      const pL = new THREE.Mesh(pGeo, carbonMat); pL.position.set(-0.84, 1.24, -0.8); pL.rotation.set(0.45, 0, -0.12);
+      const pR = new THREE.Mesh(pGeo, carbonMat); pR.position.set(0.84, 1.24, -0.8); pR.rotation.set(0.45, 0, 0.12);
+      const rHead = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.06, 0.14), carbonMat); rHead.position.set(0, 1.58, -0.6);
+      const mL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.09, 0.12), paintMat); mL.position.set(-0.98, 0.9, -0.88);
+      const mR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.09, 0.12), paintMat); mR.position.set(0.98, 0.9, -0.88);
+      cockpitGroup.add(dashBase, dashScreen, pL, pR, rHead, mL, mR);
+
+      const steeringWheel = new THREE.Group(); steeringWheel.position.set(0, 0.81, -0.52); steeringWheel.rotation.x = -0.2;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 10, 28), carbonMat);
+      const topMark = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.044, 0.044), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); topMark.position.set(0, 0.14, 0);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.032, 14), carbonMat); hub.rotation.x = Math.PI / 2;
+      const spMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.88, roughness: 0.22 });
+      const spH = new THREE.Mesh(new THREE.BoxGeometry(0.255, 0.026, 0.018), spMat);
+      const spB = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.125, 0.018), spMat); spB.position.set(0, -0.065, 0);
+      steeringWheel.add(rim, topMark, hub, spH, spB);
+      cockpitGroup.add(steeringWheel);
+
+      return { root, chassisGroup, cabinGroup, roofSpoilerGroup, cockpitGroup, steeringWheel, wheels, flameLeft, flameRight, shieldDome };
+    }
+
+    function buildObstacleCar(kind, colorHex, accentHex, shadowTex) {
+      const root = new THREE.Group();
+      const isVan = kind === 'van', isInt = kind === 'interceptor';
+      const w = isVan ? 2.1 : isInt ? 1.94 : 1.88, l = isVan ? 4.85 : isInt ? 4.35 : 4.15;
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.85, l + 0.95), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.52, depthWrite: false }));
+      shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02; root.add(shadow);
+
+      const bodyGroup = new THREE.Group(); root.add(bodyGroup);
+      const paintMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(colorHex), metalness: 0.58, roughness: 0.26, clearcoat: 0.9 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(accentHex), metalness: 0.4, roughness: 0.35 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6, metalness: 0.25 });
+      const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x070e1a, roughness: 0.12, metalness: 0.25, clearcoat: 1.0 });
+      const tailMat = new THREE.MeshStandardMaterial({ color: 0xff2a3c, emissive: 0xef4444, emissiveIntensity: 2.0 });
+
+      const lowH = isVan ? 0.72 : 0.44;
+      const low = new THREE.Mesh(new THREE.BoxGeometry(w, lowH, l), paintMat); low.position.set(0, 0.28 + lowH / 2, 0);
+      bodyGroup.add(low);
+
+      if (isVan) {
+        const up = new THREE.Mesh(new THREE.BoxGeometry(w - 0.12, 0.68, l - 0.65), paintMat); up.position.set(0, 1.32, 0.22);
+        const rack = new THREE.Mesh(new THREE.BoxGeometry(w - 0.45, 0.08, l - 1.4), darkMat); rack.position.set(0, 1.7, 0.22);
+        bodyGroup.add(up, rack);
+      } else {
+        const cab = new THREE.Mesh(createCabinGeo(w - 0.38), glassMat); cab.position.set(0, 0.9, 0.16);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(w - 0.56, 0.05, l * 0.22), trimMat); roof.position.set(0, 1.15, 0.18);
+        bodyGroup.add(cab, roof);
+        if (isInt) {
+          const wing = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.07, 0.3), darkMat); wing.position.set(0, 1.0, l / 2 - 0.2);
+          bodyGroup.add(wing);
+        }
+      }
+
+      const tailY = isVan ? 0.68 : 0.54;
+      const tL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.06), tailMat); tL.position.set(-w * 0.32, tailY, l / 2 + 0.01);
+      const tR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.06), tailMat); tR.position.set(w * 0.32, tailY, l / 2 + 0.01);
+      const sigMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+      const signalLeft = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.28), sigMat); signalLeft.position.set(-w / 2 - 0.04, tailY + 0.04, l / 2 - 0.22); signalLeft.visible = false;
+      const signalRight = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.28), sigMat); signalRight.position.set(w / 2 + 0.04, tailY + 0.04, l / 2 - 0.22); signalRight.visible = false;
+      bodyGroup.add(tL, tR, signalLeft, signalRight);
+
+      const wheels = [];
+      const wR = isVan ? 0.42 : 0.35;
+      for (const [cx, cz] of [[-w * 0.5, -l * 0.33], [w * 0.5, -l * 0.33], [-w * 0.5, l * 0.33], [w * 0.5, l * 0.33]]) {
+        const wh = createWheel(wR, 0.25); wh.position.set(cx, wR, cz); bodyGroup.add(wh); wheels.push(wh);
+      }
+      return { root, bodyGroup, wheels, signalLeft, signalRight };
+    }
+
+    function buildPickup(kind, shadowTex) {
+      const root = new THREE.Group();
+      const isBoost = kind === 'boost';
+      const color = isBoost ? 0xf59e0b : 0x38bdf8;
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.75), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.46, depthWrite: false }));
+      shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02; root.add(shadow);
+
+      const spinner = new THREE.Group(); spinner.name = 'spinner'; spinner.position.y = 0.98; root.add(spinner);
+      const ringMat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.5, roughness: 0.2, metalness: 0.8 });
+      spinner.add(new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.08, 10, 28), ringMat));
+      const coreMat = new THREE.MeshStandardMaterial({ color: isBoost ? 0xfef3c7 : 0xe0f2fe, emissive: color, emissiveIntensity: 1.9, roughness: 0.15, metalness: 0.65 });
+      if (isBoost) {
+        const tB = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.62, 6), coreMat); tB.position.set(0.06, 0.16, 0); tB.rotation.z = -0.25;
+        const bB = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.62, 6), coreMat); bB.position.set(-0.06, -0.16, 0); bB.rotation.z = Math.PI - 0.25;
+        spinner.add(tB, bB);
+      } else {
+        const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.44, 0), coreMat); cry.scale.set(0.95, 1.15, 0.45);
+        spinner.add(cry);
+      }
+      return root;
+    }
+
+    // ==================== 3D 씬 컨트롤러 ====================
+    class TurboLane3D {
+      constructor(mountEl) {
+        this.mountEl = mountEl;
+        const w = Math.max(240, mountEl.clientWidth || 640);
+        const h = Math.max(240, mountEl.clientHeight || 480);
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.15;
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.setSize(w, h);
+        this.renderer.domElement.style.display = 'block';
+        this.renderer.domElement.style.width = '100%';
+        this.renderer.domElement.style.height = '100%';
+        mountEl.appendChild(this.renderer.domElement);
+
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x0b1120);
+        this.scene.fog = new THREE.FogExp2(0x0b1120, 0.0085);
+
+        this.camera = new THREE.PerspectiveCamera(64, w / h, 0.12, 340);
+        this.camPos = new THREE.Vector3(0, 2.75, 6.45);
+        this.camLook = new THREE.Vector3(0, 1.12, -24);
+        this.camFov = 64;
+        this.camRoll = 0;
+        this.lastCamMode = '';
+
+        const pmrem = new THREE.PMREMGenerator(this.renderer);
+        this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        pmrem.dispose();
+
+        this.scene.add(new THREE.HemisphereLight(0x38bdf8, 0x0f172a, 0.72));
+        const key = new THREE.DirectionalLight(0xfff4e0, 1.75); key.position.set(16, 26, 12); this.scene.add(key);
+        const rim = new THREE.DirectionalLight(0x38bdf8, 0.85); rim.position.set(-14, 10, -25); this.scene.add(rim);
+
+        const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+        this.roadTex = createRoadTex(maxAniso);
+        this.kerbTex = createKerbTex(maxAniso);
+        this.shadowTex = createShadowTex();
+        this.dashCluster = createDashCluster();
+
+        this.buildEnvironment();
+        this.gantries = [];
+        this.gantrySpacing = 38;
+        this.buildHighwayAndGantries();
+
+        this.playerRig = buildPlayerCar(this.shadowTex, this.dashCluster);
+        this.scene.add(this.playerRig.root);
+
+        this.obstacleMeshes = new Map();
+        this.itemMeshes = new Map();
+        this.particleInstanced = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), PARTICLE_POOL_SIZE);
+        this.particleInstanced.frustumCulled = false;
+        this.scene.add(this.particleInstanced);
+
+        this._vA = new THREE.Vector3();
+        this._vB = new THREE.Vector3();
+        this._m4 = new THREE.Matrix4();
+        this._q = new THREE.Quaternion();
+        this._s = new THREE.Vector3();
+        this._c = new THREE.Color();
+      }
+
+      buildEnvironment() {
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), new THREE.MeshStandardMaterial({ color: 0x09101f, roughness: 0.92, metalness: 0.08 }));
+        ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.06, -90); this.scene.add(ground);
+
+        const ridges = new THREE.InstancedMesh(new THREE.ConeGeometry(34, 24, 7), new THREE.MeshStandardMaterial({ color: 0x0d172b, roughness: 0.95, metalness: 0.05 }), 22);
+        const dummy = new THREE.Object3D();
+        for (let i = 0; i < 22; i++) {
+          const side = i % 2 === 0 ? -1 : 1, idx = Math.floor(i / 2);
+          dummy.position.set(side * (62 + (idx % 3) * 20), 7, -195 + idx * 22);
+          dummy.scale.set(1.4 + (idx % 3) * 0.4, 0.75 + (idx % 4) * 0.25, 1.5);
+          dummy.rotation.y = idx * 0.7; dummy.updateMatrix(); ridges.setMatrixAt(i, dummy.matrix);
+        }
+        this.scene.add(ridges);
+
+        const towers = new THREE.InstancedMesh(new THREE.BoxGeometry(6, 22, 6), new THREE.MeshStandardMaterial({ color: 0x13203b, emissive: 0x1e3a5f, emissiveIntensity: 0.5, roughness: 0.7 }), 18);
+        for (let i = 0; i < 18; i++) {
+          const h = 0.6 + ((i * 37) % 10) * 0.16;
+          dummy.position.set(-90 + i * 10.5 + (i % 2) * 2, 11 * h, -205 - (i % 3) * 12);
+          dummy.scale.set(0.8 + (i % 3) * 0.25, h, 1); dummy.rotation.y = 0; dummy.updateMatrix(); towers.setMatrixAt(i, dummy.matrix);
+        }
+        this.scene.add(towers);
+      }
+
+      buildHighwayAndGantries() {
+        const roadLen = 220;
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH, roadLen), new THREE.MeshStandardMaterial({ color: 0xffffff, map: this.roadTex, roughness: 0.72, metalness: 0.12 }));
+        road.rotation.x = -Math.PI / 2; road.position.set(0, 0, -roadLen / 2 + 22); this.scene.add(road);
+
+        const kerbGeo = new THREE.BoxGeometry(0.55, 0.08, roadLen);
+        const kerbMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: this.kerbTex, roughness: 0.65 });
+        const kL = new THREE.Mesh(kerbGeo, kerbMat); kL.position.set(-ROAD_WIDTH / 2 - 0.28, 0.04, -roadLen / 2 + 22);
+        const kR = new THREE.Mesh(kerbGeo, kerbMat); kR.position.set(ROAD_WIDTH / 2 + 0.28, 0.04, -roadLen / 2 + 22);
+        this.scene.add(kL, kR);
+
+        const railGeo = new THREE.BoxGeometry(0.18, 0.45, roadLen);
+        const railMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.78, roughness: 0.35 });
+        const rL = new THREE.Mesh(railGeo, railMat); rL.position.set(-ROAD_WIDTH / 2 - 0.95, 0.55, -roadLen / 2 + 22);
+        const rR = new THREE.Mesh(railGeo, railMat); rR.position.set(ROAD_WIDTH / 2 + 0.95, 0.55, -roadLen / 2 + 22);
+        this.scene.add(rL, rR);
+
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75, roughness: 0.3 });
+        const neonMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        const lampMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+        for (let i = 0; i < 6; i++) {
+          const g = new THREE.Group();
+          const pGeo = new THREE.BoxGeometry(0.28, 6.4, 0.28);
+          const pL = new THREE.Mesh(pGeo, poleMat); pL.position.set(-ROAD_WIDTH / 2 - 1.15, 3.2, 0);
+          const pR = new THREE.Mesh(pGeo, poleMat); pR.position.set(ROAD_WIDTH / 2 + 1.15, 3.2, 0);
+          const arch = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH + 2.6, 0.32, 0.35), poleMat); arch.position.set(0, 6.3, 0);
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH + 1.8, 0.08, 0.38), neonMat); strip.position.set(0, 6.12, 0);
+          const lL = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.3), lampMat); lL.position.set(-3.4, 6.08, 0);
+          const lR = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.3), lampMat); lR.position.set(3.4, 6.08, 0);
+          g.add(pL, pR, arch, strip, lL, lR);
+          g.position.z = 12 - i * this.gantrySpacing;
+          this.scene.add(g);
+          this.gantries.push(g);
+        }
+      }
+
+      resize(w, h) {
+        if (w <= 0 || h <= 0) return;
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(w, h);
+        this.renderer.render(this.scene, this.camera);
+      }
+
+      render(world, dt) {
+        this.roadTex.offset.y = (world.roadOffset * (14 / 220)) % 1;
+        this.kerbTex.offset.y = (world.roadOffset * (28 / 220)) % 1;
+
+        const span = this.gantrySpacing * this.gantries.length;
+        for (let i = 0; i < this.gantries.length; i++) {
+          const z = ((12 - i * this.gantrySpacing + world.roadOffset) % span + span) % span;
+          this.gantries[i].position.z = z - span + 24;
+        }
+
+        const isFirst = world.cameraMode === 'first';
+        const isBoosting = world.boostTimer > 0;
+        this.playerRig.root.position.set(world.playerX, 0, 0);
+        this.playerRig.chassisGroup.rotation.z = world.tiltAngle;
+        this.playerRig.chassisGroup.rotation.y = -world.steerAmount * 0.08;
+        this.playerRig.chassisGroup.visible = !(world.invulnTimer > 0 && Math.floor(world.invulnTimer * 18) % 2 === 0);
+
+        for (const w of this.playerRig.wheels) w.rotation.x = -world.wheelSpin;
+        this.playerRig.flameLeft.visible = isBoosting && !isFirst;
+        this.playerRig.flameRight.visible = isBoosting && !isFirst;
+        if (isBoosting) {
+          const flick = 0.85 + Math.sin(world.elapsedTime * 52) * 0.25;
+          this.playerRig.flameLeft.scale.set(1, 1, flick);
+          this.playerRig.flameRight.scale.set(1, 1, flick);
+        }
+
+        this.playerRig.shieldDome.visible = world.hasShield;
+        if (world.hasShield) this.playerRig.shieldDome.rotation.y += dt * 1.4;
+
+        this.playerRig.cockpitGroup.visible = isFirst;
+        this.playerRig.cabinGroup.visible = !isFirst;
+        this.playerRig.roofSpoilerGroup.visible = !isFirst;
+        this.playerRig.steeringWheel.rotation.z = -world.steerAmount * 0.55;
+        if (isFirst) this.dashCluster.update(world.speedKmh, world.level, isBoosting, Math.floor(world.boostCharge), world.hasShield);
+
+        const activeObs = new Set();
+        for (const obs of world.obstacles) {
+          activeObs.add(obs.id);
+          let rig = this.obstacleMeshes.get(obs.id);
+          if (!rig) {
+            rig = buildObstacleCar(obs.kind, obs.color, obs.accentColor, this.shadowTex);
+            this.scene.add(rig.root);
+            this.obstacleMeshes.set(obs.id, rig);
+          }
+          rig.root.position.set(obs.x, obs.yOffset, obs.z);
+          rig.bodyGroup.rotation.set(obs.smashed ? obs.smashRot * 0.6 : 0, obs.smashed ? obs.smashRot : 0, obs.smashed ? obs.smashRot * 0.4 : 0);
+          for (const w of rig.wheels) w.rotation.x = -world.wheelSpin * obs.speedRatio;
+          if (obs.telegraphLane !== null) {
+            const blink = Math.floor(obs.telegraphTimer * 12) % 2 === 0;
+            rig.signalLeft.visible = blink && obs.telegraphLane < obs.lane;
+            rig.signalRight.visible = blink && obs.telegraphLane > obs.lane;
+          } else {
+            rig.signalLeft.visible = false;
+            rig.signalRight.visible = false;
+          }
+        }
+        for (const [id, rig] of this.obstacleMeshes.entries()) {
+          if (!activeObs.has(id)) { this.scene.remove(rig.root); this.obstacleMeshes.delete(id); }
+        }
+
+        const activeItems = new Set();
+        for (const it of world.items) {
+          activeItems.add(it.id);
+          let mesh = this.itemMeshes.get(it.id);
+          if (!mesh) { mesh = buildPickup(it.kind, this.shadowTex); this.scene.add(mesh); this.itemMeshes.set(it.id, mesh); }
+          mesh.position.set(it.x, 0, it.z);
+          const sp = mesh.getObjectByName('spinner');
+          if (sp) { sp.rotation.y = it.pulse; sp.position.y = 0.95 + Math.sin(it.pulse * 1.3) * 0.14; }
+        }
+        for (const [id, mesh] of this.itemMeshes.entries()) {
+          if (!activeItems.has(id)) { this.scene.remove(mesh); this.itemMeshes.delete(id); }
+        }
+
+        for (let i = 0; i < world.particles.length; i++) {
+          const p = world.particles[i];
+          if (!p.active) { this._m4.makeScale(0, 0, 0); this.particleInstanced.setMatrixAt(i, this._m4); continue; }
+          const a = Math.max(0.05, p.life / p.maxLife);
+          this._vA.set(p.x, p.y, p.z); this._s.setScalar(p.size * a); this._q.identity();
+          this._m4.compose(this._vA, this._q, this._s);
+          this.particleInstanced.setMatrixAt(i, this._m4);
+          this.particleInstanced.setColorAt(i, this._c.set(p.color));
+        }
+        this.particleInstanced.instanceMatrix.needsUpdate = true;
+        if (this.particleInstanced.instanceColor) this.particleInstanced.instanceColor.needsUpdate = true;
+
+        const safeDt = Math.min(Math.max(dt, 0.001), 0.05);
+        const portraitBoost = isFirst && this.camera.aspect < 1 ? Math.min(12, (1 - this.camera.aspect) * 32) : 0;
+        const targetFov = isFirst ? (isBoosting ? 84 : 74) + portraitBoost : isBoosting ? 78 : 64;
+        const modeChanged = this.lastCamMode !== world.cameraMode;
+        this.lastCamMode = world.cameraMode;
+
+        if (modeChanged) {
+          this.camFov = targetFov; this.camera.fov = targetFov; this.camera.updateProjectionMatrix();
+        } else {
+          this.camFov = THREE.MathUtils.damp(this.camFov, targetFov, 7, safeDt);
+          if (Math.abs(this.camera.fov - this.camFov) > 0.05) { this.camera.fov = this.camFov; this.camera.updateProjectionMatrix(); }
+        }
+
+        if (isFirst) {
+          this.camPos.set(world.playerX, 1.19, -0.04);
+          this.camLook.set(world.playerX + world.steerAmount * 1.1, 0.92, -28);
+          this.camRoll = modeChanged ? world.tiltAngle * 0.35 : THREE.MathUtils.damp(this.camRoll, world.tiltAngle * 0.35, 14, safeDt);
+        } else {
+          this._vA.set(world.playerX * 0.72, 2.75, 6.45);
+          this._vB.set(world.playerX * 0.45, 1.12, -24);
+          if (modeChanged) { this.camPos.copy(this._vA); this.camLook.copy(this._vB); this.camRoll = 0; }
+          else {
+            this.camPos.x = THREE.MathUtils.damp(this.camPos.x, this._vA.x, 11, safeDt);
+            this.camPos.y = THREE.MathUtils.damp(this.camPos.y, this._vA.y, 12, safeDt);
+            this.camPos.z = THREE.MathUtils.damp(this.camPos.z, this._vA.z, 12, safeDt);
+            this.camLook.x = THREE.MathUtils.damp(this.camLook.x, this._vB.x, 12, safeDt);
+            this.camLook.y = THREE.MathUtils.damp(this.camLook.y, this._vB.y, 12, safeDt);
+            this.camLook.z = THREE.MathUtils.damp(this.camLook.z, this._vB.z, 12, safeDt);
+            this.camRoll = THREE.MathUtils.damp(this.camRoll, world.tiltAngle * 0.25, 10, safeDt);
+          }
+        }
+
+        let sx = 0, sy = 0;
+        if (world.shakeTrauma > 0.01) {
+          const m = world.shakeTrauma * world.shakeTrauma * 0.35;
+          sx = (Math.random() * 2 - 1) * m; sy = (Math.random() * 2 - 1) * m;
+        }
+        this.camera.position.set(this.camPos.x + sx, this.camPos.y + sy, this.camPos.z);
+        this.camera.lookAt(this.camLook);
+        this.camera.rotateZ(this.camRoll);
+        this.renderer.render(this.scene, this.camera);
+      }
+    }
+
+    // ==================== DOM 바인딩 & UI 동기화 ====================
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      levelBadge: $('levelBadge'), pauseBtn: $('pauseBtn'), soundBtn: $('soundBtn'),
+      stageWrap: $('stageWrap'), webglMount: $('webglMount'),
+      stageHud: $('stageHud'), hudScore: $('hudScore'), hudBest: $('hudBest'),
+      hudShield: $('hudShield'), hudBoostBar: $('hudBoostBar'), hudBoostText: $('hudBoostText'),
+      cameraToggleWrap: $('cameraToggleWrap'), cameraToggleBtn: $('cameraToggleBtn'), cameraToggleLabel: $('cameraToggleLabel'),
+      speedometerBadge: $('speedometerBadge'), speedoValue: $('speedoValue'),
+      titleOverlay: $('titleOverlay'), titleBestLine: $('titleBestLine'),
+      camThirdBtn: $('camThirdBtn'), camFirstBtn: $('camFirstBtn'),
+      diffNormalBtn: $('diffNormalBtn'), diffHardBtn: $('diffHardBtn'),
+      startBtn: $('startBtn'), openLbTitleBtn: $('openLbTitleBtn'),
+      pauseOverlay: $('pauseOverlay'), pauseScoreText: $('pauseScoreText'),
+      resumeBtn: $('resumeBtn'), pauseCamBtn: $('pauseCamBtn'), pauseRestartBtn: $('pauseRestartBtn'), pauseTitleBtn: $('pauseTitleBtn'),
+      gameoverOverlay: $('gameoverOverlay'), newRecordBadge: $('newRecordBadge'),
+      goScore: $('goScore'), goBest: $('goBest'), goDist: $('goDist'),
+      lbForm: $('lbForm'), nicknameInput: $('nicknameInput'), lbSubmitBtn: $('lbSubmitBtn'), lbError: $('lbError'),
+      lbSubmittedBanner: $('lbSubmittedBanner'), lbSubmittedText: $('lbSubmittedText'), openLbBannerBtn: $('openLbBannerBtn'),
+      retryBtn: $('retryBtn'), openLbGameoverBtn: $('openLbGameoverBtn'), goTitleBtn: $('goTitleBtn'),
+      ctrlLeftBtn: $('ctrlLeftBtn'), ctrlBoostBtn: $('ctrlBoostBtn'), ctrlRightBtn: $('ctrlRightBtn'),
+      leaderboardModal: $('leaderboardModal'), leaderboardPanel: $('leaderboardPanel'),
+      lbStatusBadge: $('lbStatusBadge'), lbList: $('lbList'), lbLocalBest: $('lbLocalBest'),
+      closeLbHeaderBtn: $('closeLbHeaderBtn'), closeLbFooterBtn: $('closeLbFooterBtn'),
+    };
+
+    let selectedDifficulty = 'normal';
+    let selectedCamera = 'third';
+    let runId = 1;
+    let submittedRunId = null;
+    let world = createWorld(selectedDifficulty, loadBestScore(), 'title', selectedCamera);
+    try { els.nicknameInput.value = localStorage.getItem(SAVED_NICKNAME_KEY) || ''; } catch {}
+
+    function renderLeaderboardModal() {
+      els.lbStatusBadge.textContent = leaderboardMode === 'firestore'
+        ? '☁️ Firebase Firestore 실시간 연동'
+        : '💾 예시 랭킹 5개 + 로컬 기록 표시 중';
+      els.lbStatusBadge.style.color = leaderboardMode === 'firestore' ? '#38bdf8' : '#f59e0b';
+      els.lbLocalBest.textContent = `${Math.floor(world.bestScore).toLocaleString()}점`;
+      els.lbList.innerHTML = '';
+
+      leaderboardEntries.forEach((entry, idx) => {
+        const rank = idx + 1;
+        const row = document.createElement('div');
+        row.className = 'lb-row' + (highlightedEntryId && entry.id === highlightedEntryId ? ' highlight' : entry.source === 'local' ? ' local' : '');
+
+        const left = document.createElement('div');
+        left.style.cssText = 'display:flex;align-items:center;gap:10px;min-width:0;';
+        const badge = document.createElement('span');
+        badge.className = `lb-rank font-numeric ${rank === 1 ? 'r1' : rank === 2 ? 'r2' : rank === 3 ? 'r3' : ''}`;
+        badge.textContent = String(rank);
+
+        const metaWrap = document.createElement('div');
+        metaWrap.style.minWidth = '0';
+        const nameRow = document.createElement('div');
+        nameRow.style.cssText = 'display:flex;align-items:center;gap:6px;';
+        const nameEl = document.createElement('span');
+        nameEl.style.cssText = 'font-size:15px;font-weight:700;color:#f8fafc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+        nameEl.textContent = entry.nickname;
+        nameRow.appendChild(nameEl);
+
+        if (entry.source === 'local') {
+          const tag = document.createElement('span');
+          tag.style.cssText = 'font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:rgba(56,189,248,0.2);color:#38bdf8;flex-shrink:0;';
+          tag.textContent = '내 기록';
+          nameRow.appendChild(tag);
+        }
+
+        const sub = document.createElement('div');
+        sub.style.cssText = 'font-size:12px;color:#94a3b8;';
+        sub.textContent = `${entry.difficulty === 'hard' ? '어려움' : '보통'} · ${entry.cameraMode === 'first' ? '1인칭' : '3인칭'}${entry.distanceMeters > 0 ? ` · ${entry.distanceMeters}m` : ''}`;
+
+        metaWrap.append(nameRow, sub);
+        left.append(badge, metaWrap);
+
+        const right = document.createElement('div');
+        right.style.cssText = 'text-align:right;flex-shrink:0;';
+        const sc = document.createElement('div');
+        sc.className = 'font-numeric';
+        sc.style.cssText = 'font-size:17px;font-weight:800;color:#f59e0b;';
+        sc.textContent = entry.score.toLocaleString();
+        const lv = document.createElement('div');
+        lv.className = 'font-numeric';
+        lv.style.cssText = 'font-size:11px;color:#94a3b8;';
+        lv.textContent = `LV.${entry.level}`;
+        right.append(sc, lv);
+
+        row.append(left, right);
+        els.lbList.appendChild(row);
+      });
+    }
+
+    function openLeaderboard() {
+      if (leaderboardMode === 'fallback') leaderboardEntries = getFallbackLeaderboard();
+      renderLeaderboardModal();
+      els.leaderboardModal.classList.remove('hidden');
+    }
+
+    function closeLeaderboard() {
+      els.leaderboardModal.classList.add('hidden');
+    }
+
+    function syncUI() {
+      const st = world.status;
+      document.body.dataset.state = st;
+      els.levelBadge.textContent = `LV.${world.level}`;
+
+      const canPause = st === 'playing' || st === 'paused';
+      els.pauseBtn.disabled = !canPause;
+      els.pauseBtn.className = `btn ${st === 'paused' ? 'btn-primary' : ''}`;
+      els.pauseBtn.innerHTML = st === 'paused'
+        ? '<span>▶ 계속</span>'
+        : '<span class="pause-label-full">❚❚ 일시정지</span><span class="pause-label-short">❚❚ 정지</span>';
+
+      els.stageHud.classList.toggle('hidden', st === 'title');
+      els.cameraToggleWrap.classList.toggle('hidden', st !== 'playing');
+      els.speedometerBadge.classList.toggle('hidden', !(st === 'playing' && world.cameraMode === 'third'));
+
+      els.hudScore.textContent = Math.floor(world.score).toLocaleString();
+      els.hudBest.textContent = Math.floor(world.bestScore).toLocaleString();
+      els.hudShield.textContent = world.hasShield ? '🛡️ 실드 ON' : '🛡️ 실드 없음';
+      els.hudShield.className = `shield-line ${world.hasShield ? 'on' : ''}`;
+
+      const isBoost = world.boostTimer > 0;
+      const charge = Math.floor(world.boostCharge);
+      const pct = isBoost ? Math.min(100, (world.boostTimer / BOOST_DURATION) * 100) : Math.min(100, charge);
+      els.hudBoostBar.style.width = `${pct}%`;
+      els.hudBoostBar.className = `boost-fill ${isBoost ? 'boosting' : ''}`;
+      els.hudBoostText.textContent = isBoost ? `${world.boostTimer.toFixed(1)}s` : `${charge}%`;
+
+      els.cameraToggleLabel.textContent = world.cameraMode === 'first' ? '1인칭 콕핏' : '3인칭 체이스';
+      els.speedoValue.textContent = String(world.speedKmh);
+
+      els.titleOverlay.classList.toggle('hidden', st !== 'title');
+      els.pauseOverlay.classList.toggle('hidden', st !== 'paused');
+      els.gameoverOverlay.classList.toggle('hidden', st !== 'gameover');
+
+      if (st === 'title') {
+        if (world.bestScore > 0) {
+          els.titleBestLine.textContent = `최고 기록 ${Math.floor(world.bestScore).toLocaleString()}점`;
+          els.titleBestLine.classList.remove('hidden');
+        } else {
+          els.titleBestLine.classList.add('hidden');
+        }
+        els.camThirdBtn.className = `btn ${selectedCamera === 'third' ? 'btn-active' : ''}`;
+        els.camFirstBtn.className = `btn ${selectedCamera === 'first' ? 'btn-active' : ''}`;
+        els.diffNormalBtn.className = `btn ${selectedDifficulty === 'normal' ? 'btn-active' : ''}`;
+        els.diffHardBtn.className = `btn ${selectedDifficulty === 'hard' ? 'btn-active-hard' : ''}`;
+      } else if (st === 'paused') {
+        els.pauseScoreText.textContent = `현재 점수 ${Math.floor(world.score).toLocaleString()} · LV.${world.level}`;
+        els.pauseCamBtn.textContent = world.cameraMode === 'first' ? '📷 3인칭 체이스로 전환' : '📷 1인칭 콕핏으로 전환';
+      } else if (st === 'gameover') {
+        els.newRecordBadge.classList.toggle('hidden', !world.isNewRecord);
+        els.goScore.textContent = Math.floor(world.score).toLocaleString();
+        els.goBest.textContent = Math.floor(world.bestScore).toLocaleString();
+        els.goDist.textContent = `${Math.floor(world.distanceMeters)}m`;
+        const done = submittedRunId === runId;
+        els.lbForm.classList.toggle('hidden', done);
+        els.lbSubmittedBanner.classList.toggle('hidden', !done);
+      }
+
+      const playing = st === 'playing';
+      const boostReady = charge >= 100 && !isBoost;
+      els.ctrlLeftBtn.disabled = !playing;
+      els.ctrlRightBtn.disabled = !playing;
+      els.ctrlBoostBtn.disabled = !playing || (!boostReady && !isBoost);
+      els.ctrlBoostBtn.className = `btn ctrl-btn ${isBoost ? 'ctrl-boost-active' : boostReady && playing ? 'ctrl-boost-ready' : ''}`;
+      els.ctrlBoostBtn.textContent = isBoost ? `⚡ ${world.boostTimer.toFixed(1)}s` : boostReady ? '⚡ 부스터' : `⚡ ${charge}%`;
+    }
+
+    function startGame() {
+      const best = Math.max(world.bestScore, loadBestScore());
+      world = createWorld(selectedDifficulty, best, 'playing', selectedCamera);
+      runId += 1;
+      submittedRunId = null;
+      els.lbError.classList.add('hidden');
+      closeLeaderboard();
+      soundEngine.playStart();
+      syncUI();
+    }
+
+    function toggleCamera() {
+      selectedCamera = selectedCamera === 'third' ? 'first' : 'third';
+      world.cameraMode = selectedCamera;
+      syncUI();
+    }
+
+    function togglePause() {
+      if (world.status === 'playing') world.status = 'paused';
+      else if (world.status === 'paused') world.status = 'playing';
+      syncUI();
+    }
+
+    // 버튼 이벤트 연결
+    els.camThirdBtn.addEventListener('click', (e) => { e.currentTarget.blur(); selectedCamera = 'third'; world.cameraMode = 'third'; syncUI(); });
+    els.camFirstBtn.addEventListener('click', (e) => { e.currentTarget.blur(); selectedCamera = 'first'; world.cameraMode = 'first'; syncUI(); });
+    els.diffNormalBtn.addEventListener('click', (e) => { e.currentTarget.blur(); selectedDifficulty = 'normal'; world.difficulty = 'normal'; syncUI(); });
+    els.diffHardBtn.addEventListener('click', (e) => { e.currentTarget.blur(); selectedDifficulty = 'hard'; world.difficulty = 'hard'; syncUI(); });
+    els.startBtn.addEventListener('click', (e) => { e.currentTarget.blur(); startGame(); });
+    els.retryBtn.addEventListener('click', (e) => { e.currentTarget.blur(); startGame(); });
+    els.pauseRestartBtn.addEventListener('click', (e) => { e.currentTarget.blur(); startGame(); });
+    els.resumeBtn.addEventListener('click', (e) => { e.currentTarget.blur(); togglePause(); });
+    els.pauseBtn.addEventListener('click', (e) => { e.currentTarget.blur(); togglePause(); });
+    els.cameraToggleBtn.addEventListener('click', (e) => { e.currentTarget.blur(); toggleCamera(); });
+    els.pauseCamBtn.addEventListener('click', (e) => { e.currentTarget.blur(); toggleCamera(); });
+
+    const backToTitle = () => {
+      const best = Math.max(world.bestScore, loadBestScore());
+      world = createWorld(selectedDifficulty, best, 'title', selectedCamera);
+      syncUI();
+    };
+    els.pauseTitleBtn.addEventListener('click', (e) => { e.currentTarget.blur(); backToTitle(); });
+    els.goTitleBtn.addEventListener('click', (e) => { e.currentTarget.blur(); backToTitle(); });
+
+    els.soundBtn.addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      const next = !soundEngine.enabled;
+      soundEngine.setEnabled(next);
+      if (next) soundEngine.playStart();
+      els.soundBtn.setAttribute('aria-pressed', String(next));
+      els.soundBtn.className = `btn ${next ? 'btn-active' : ''}`;
+      els.soundBtn.innerHTML = `<span class="font-numeric">${next ? '🔊 ON' : '🔇 OFF'}</span>`;
+    });
+
+    els.openLbTitleBtn.addEventListener('click', (e) => { e.currentTarget.blur(); openLeaderboard(); });
+    els.openLbGameoverBtn.addEventListener('click', (e) => { e.currentTarget.blur(); openLeaderboard(); });
+    els.openLbBannerBtn.addEventListener('click', (e) => { e.currentTarget.blur(); openLeaderboard(); });
+    els.closeLbHeaderBtn.addEventListener('click', closeLeaderboard);
+    els.closeLbFooterBtn.addEventListener('click', closeLeaderboard);
+    els.leaderboardModal.addEventListener('click', closeLeaderboard);
+    els.leaderboardPanel.addEventListener('click', (e) => e.stopPropagation());
+
+    els.lbForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (submittedRunId === runId) return;
+      els.lbError.classList.add('hidden');
+      els.lbSubmitBtn.disabled = true;
+      els.lbSubmitBtn.textContent = '등록 중';
+      try {
+        const res = await submitScoreToLeaderboard(els.nicknameInput.value, world);
+        submittedRunId = runId;
+        els.lbSubmittedText.textContent = res.rank !== null ? `순위표 등록 완료! (${res.rank}위)` : '온라인 순위표 등록 완료!';
+        syncUI();
+      } catch (err) {
+        els.lbError.textContent = err instanceof Error ? err.message : '점수 등록 중 오류가 발생했습니다.';
+        els.lbError.classList.remove('hidden');
+      } finally {
+        els.lbSubmitBtn.disabled = false;
+        els.lbSubmitBtn.textContent = '등록';
+      }
+    });
+
+    // 터치·클릭 컨트롤 + 좌우 화면 탭
+    const bindCtrl = (btn, fn) => {
+      let lastPointer = 0;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        lastPointer = performance.now();
+        fn();
+      });
+      btn.addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        if (e.detail === 0 || performance.now() - lastPointer > 300) fn();
+      });
+    };
+    bindCtrl(els.ctrlLeftBtn, () => { if (requestLaneChange(world, -1)) soundEngine.handleEvents(world.events); });
+    bindCtrl(els.ctrlRightBtn, () => { if (requestLaneChange(world, 1)) soundEngine.handleEvents(world.events); });
+    bindCtrl(els.ctrlBoostBtn, () => { if (triggerManualBoost(world)) { soundEngine.handleEvents(world.events); syncUI(); } });
+
+    els.stageWrap.addEventListener('pointerdown', (e) => {
+      if (world.status !== 'playing' || e.target.closest('button')) return;
+      const rect = els.stageWrap.getBoundingClientRect();
+      const moved = e.clientX - rect.left < rect.width * 0.5 ? requestLaneChange(world, -1) : requestLaneChange(world, 1);
+      if (moved) soundEngine.handleEvents(world.events);
+    });
+
+    // 키보드 조작
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (!els.leaderboardModal.classList.contains('hidden')) {
+        if (e.code === 'Escape') { e.preventDefault(); closeLeaderboard(); }
+        return;
+      }
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.code === 'KeyC' || e.code === 'KeyV') { e.preventDefault(); toggleCamera(); return; }
+      if (world.status === 'title' || world.status === 'gameover') {
+        if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); startGame(); }
+        return;
+      }
+      if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (world.status === 'playing' || world.status === 'paused') { e.preventDefault(); togglePause(); }
+        return;
+      }
+      if (world.status !== 'playing') return;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        e.preventDefault();
+        if (requestLaneChange(world, -1)) soundEngine.handleEvents(world.events);
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        e.preventDefault();
+        if (requestLaneChange(world, 1)) soundEngine.handleEvents(world.events);
+      } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        if (triggerManualBoost(world)) { soundEngine.handleEvents(world.events); syncUI(); }
+      }
+    });
+
+    // 3D 씬 초기화 및 메인 루프
+    const scene3D = new TurboLane3D(els.webglMount);
+    const doResize = () => {
+      const r = els.webglMount.getBoundingClientRect();
+      scene3D.resize(Math.floor(r.width), Math.floor(r.height));
+    };
+    doResize();
+    new ResizeObserver(doResize).observe(els.webglMount);
+
+    initLeaderboard();
+    syncUI();
+
+    let lastTime = performance.now();
+    let lastHudSync = performance.now();
+    let prevSig = '';
+    let savedBest = world.bestScore;
+
+    function loop(now) {
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+
+      stepWorld(world, dt);
+      if (world.events.length > 0) soundEngine.handleEvents(world.events);
+      if (world.bestScore > savedBest) { savedBest = world.bestScore; saveBestScore(savedBest); }
+
+      scene3D.render(world, dt);
+
+      const sig = `${world.status}:${world.level}:${world.hasShield}:${world.boostTimer > 0}:${world.cameraMode}`;
+      if (sig !== prevSig || (world.status === 'playing' && now - lastHudSync >= 100)) {
+        prevSig = sig;
+        lastHudSync = now;
+        syncUI();
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
